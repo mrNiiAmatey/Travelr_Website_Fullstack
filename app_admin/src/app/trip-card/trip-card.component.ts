@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Trip } from '../models/trip';
@@ -11,24 +11,18 @@ import { AuthenticationService } from '../services/authentication.service';
   templateUrl: './trip-card.component.html',
   styleUrl: './trip-card.component.css'
 })
-export class TripCardComponent implements OnInit {
+export class TripCardComponent {
 
-  @Input('trip') trip: any;
+  @Input() trip!: Trip;
 
-  constructor(private router: Router, private authenticationService: AuthenticationService ) {}
+  constructor(private router: Router, private authenticationService: AuthenticationService) {}
 
-  ngOnInit(): void {
-
-  }
-
-  public isLoggedIn() {
+  public isLoggedIn(): boolean {
     return this.authenticationService.isLoggedIn();
   }
 
-  public editTrip(trip: Trip) {
-    localStorage.removeItem('tripCode');
+  public editTrip(trip: Trip): void {
     localStorage.setItem('tripCode', trip.code);
     this.router.navigate(['edit-trip']);
   }
-
 }

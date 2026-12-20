@@ -4,7 +4,7 @@ import { tap } from 'rxjs/operators';
 import { BROWSER_STORAGE } from '../storage';
 import { User } from '../models/user';
 import { AuthResponse } from '../models/auth-response';
-import { TripDataService } from '../services/trip-data.service';
+import { TripDataService } from './trip-data.service';
 
 @Injectable({
   providedIn: 'root'
@@ -35,7 +35,7 @@ export class AuthenticationService {
       );
   }
 
-  /** Register: same pattern, assumes TripDataService has a register() overload */
+  /** Register: same pattern as login */
   public register(user: User, password: string): Observable<AuthResponse> {
     return this.tripDataService
       .register(user, password)
@@ -49,19 +49,28 @@ export class AuthenticationService {
     this.storage.removeItem('travlr-token');
   }
 
+  /** Decode the JWT payload, or null if the token is missing or malformed */
+  private getPayload(): any | null {
+    const token = this.getToken();
+    if (!token) { return null; }
+    try {
+      const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(base64));
+    } catch {
+      return null;
+    }
+  }
+
   /** Returns true if JWT is present and not expired */
   public isLoggedIn(): boolean {
-    const token = this.getToken();
-    if (!token) { return false; }
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.exp > Date.now() / 1000;
+    const payload = this.getPayload();
+    return !!payload && payload.exp > Date.now() / 1000;
   }
 
   /** Return the decoded User object from the JWT */
   public getCurrentUser(): User | null {
     if (!this.isLoggedIn()) { return null; }
-    const token = this.getToken()!;
-    const { email, name } = JSON.parse(atob(token.split('.')[1]));
+    const { email, name } = this.getPayload();
     return { email, name } as User;
   }
 }

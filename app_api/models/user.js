@@ -27,20 +27,23 @@ userSchema.methods.setPassword = function(password){
 
 //Method to compare entered password against stored hash
 userSchema.methods.validPassword = function(password) {
-    var hash = crypto.pbkdf2Sync(password,
-        this.salt, 1000, 64, 'sha512').toString('hex');
-    return this.hash === hash;
+    if (!this.salt || !this.hash) { return false; }
+    const hash = crypto.pbkdf2Sync(password,
+        this.salt, 1000, 64, 'sha512');
+    const stored = Buffer.from(this.hash, 'hex');
+    // Constant-time compare so response timing doesn't leak anything
+    return stored.length === hash.length && crypto.timingSafeEqual(stored, hash);
 };
 
-//Method to generate a JSON Wed Token for the current record
+//Method to generate a JSON Web Token for the current record
 userSchema.methods.generateJWT = function() {
     return jwt.sign({
-        //Payload for our JSON Wed Token
+        //Payload for our JSON Web Token
         _id: this._id,
         email: this.email,
         name: this.name,
     },
-    process.env.JWT_SECRET, //SECRET stored in. env file
+    process.env.JWT_SECRET, //secret stored in .env file
     { expiresIn: '1h'});  //Token expires an hour from creation
 };
 

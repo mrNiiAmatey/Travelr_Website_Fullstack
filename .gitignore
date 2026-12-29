@@ -59,8 +59,8 @@ typings/
 
 # next.js build output
 .next
-. vcode/*
-!.vcode/settings.json
-!.vcode/tasks.json
-!.vcode/extensions.json
-*.code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+*.code-workspace

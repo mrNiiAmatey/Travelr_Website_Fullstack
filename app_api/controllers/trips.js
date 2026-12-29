@@ -1,129 +1,76 @@
-const mongoose = require('mongoose');
-const Trip = require('../models/travlr'); // Register model
-const Model = mongoose.model('trips');
+const Trip = require('../models/travlr');
 
-// GET: /trips - lists all the trips
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
-const tripsList = async(req, res) => {
-    const q = await Model
-        .find({}) // No filter, return all records
-        .exec();
+// Only these fields can be set by a client.
+const pickTripFields = (body) => ({
+    code: body.code,
+    name: body.name,
+    length: body.length,
+    start: body.start,
+    resort: body.resort,
+    perPerson: body.perPerson,
+    image: body.image,
+    description: body.description,
+});
 
-
-        // Uncomment the following line to show results of query
-        // on the console
-        // console.log(q);
-
-    if(!q)
-    { // Database returned no data
-        return res
-                .status(404)
-                .json(err);
-    
-    } else { // Return resulting trip list
-        return res
-            .status(200)
-            .json(q);
+// Send a 400 for bad input, 500 for anything else.
+const handleError = (res, err) => {
+    if (err.name === 'ValidationError' || err.name === 'CastError') {
+        return res.status(400).json({ message: err.message });
     }
-
+    console.error(err);
+    return res.status(500).json({ message: 'Server error' });
 };
 
-// GET; /trips/:tripCode - lists a single trip
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
-const tripsFindByCode = async(req, res) => {
-    const q = await Model
-        .find({'code' : req.params.tripCode}) // Return single record
-        .exec();
-
-
-        // Uncomment the following line to show results of query
-        // on the console
-        // console.log(q);
-
-    if(!q)
-    { // Database returned no data
-        return res
-                .status(404)
-                .json(err);
-    
-    } else { // Return resulting trip list
-        return res
-            .status(200)
-            .json(q);
+// GET /api/trips - list all trips
+const tripsList = async (req, res) => {
+    try {
+        const trips = await Trip.find({}).exec();
+        return res.status(200).json(trips);
+    } catch (err) {
+        return handleError(res, err);
     }
-
 };
 
-//Post;
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
-const tripsAddTrip = async(req, res) => {
-    const newTrip = new Trip ({
-            code: req.body.code,
-            name: req.body.name,
-            length: req.body.length,
-            start: req.body.start,
-            resort: req.body.resort,
-            perPerson: req.body.perPerson,
-            image: req.body.image,
-            description: req.body.description,
-    });
-
-    const q = await newTrip.save();
-
-        if(!q)
-        {
-            return res
-                .status(400)
-                .json(err);
-        } else {
-            return res
-                .status(201)
-                .json(q);
+// GET /api/trips/:tripCode - a single trip (returned as a one-item array, which the admin app expects)
+const tripsFindByCode = async (req, res) => {
+    try {
+        const trip = await Trip.findOne({ code: req.params.tripCode }).exec();
+        if (!trip) {
+            return res.status(404).json({ message: 'Trip not found' });
         }
+        return res.status(200).json([trip]);
+    } catch (err) {
+        return handleError(res, err);
+    }
 };
 
-//PUT:/trips/:tripCode - Adds a new Trip
-//Regardless of outcome, response must include HTML status code
-//and JSON message to the requesting client
-const tripsUpdateTrip = async(req, res) => {
+// POST /api/trips - add a trip (auth required)
+const tripsAddTrip = async (req, res) => {
+    try {
+        const trip = await Trip.create(pickTripFields(req.body));
+        return res.status(201).json(trip);
+    } catch (err) {
+        return handleError(res, err);
+    }
+};
 
-    // Uncomment for debugging
-    console.log(req.params);
-    console.log(req.body);
+// PUT /api/trips/:tripCode - update a trip (auth required)
+const tripsUpdateTrip = async (req, res) => {
+    try {
+        const trip = await Trip.findOneAndUpdate(
+            { code: req.params.tripCode },
+            pickTripFields(req.body),
+            { new: true, runValidators: true }
+        ).exec();
 
-    const q = await Model
-        .findOneAndUpdate(
-            { 'code' : req.params.tripCode },
-            {
-                code: req.body.code,
-                name: req.body.name,
-                length: req.body.length,
-                start: req.body.start,
-                resort: req.body.resort,
-                perPerson: req.body.perPerson,
-                image: req.body.image,
-                description: req.body.description,
-            })
-        .exec();
-
-        if(!q)
-        {
-            return res
-                .status(400)
-                .json(err);
-        } else {
-            return res
-                .status(201)
-                .json(q);
+        if (!trip) {
+            return res.status(404).json({ message: 'Trip not found' });
         }
-        // Uncomment the following line to show results trip
-        //on the console
-        //console.log(q);
+        return res.status(200).json(trip);
+    } catch (err) {
+        return handleError(res, err);
+    }
 };
-
 
 module.exports = {
     tripsList,

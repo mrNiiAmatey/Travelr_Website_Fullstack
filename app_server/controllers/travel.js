@@ -1,40 +1,30 @@
-const tripsEndpoint = 'http://localhost:3000/api/trips';
-const options = {
-    method: 'GET',
-    Headers: {
-        'Accept': 'application/json'
+const apiBase = process.env.API_URL || `http://localhost:${process.env.PORT || 3000}/api`;
+const tripsEndpoint = `${apiBase}/trips`;
+
+/* GET travel view - pulls the trip list from our own API */
+const travel = async (req, res) => {
+    let trips = [];
+    let message = null;
+
+    try {
+        const response = await fetch(tripsEndpoint, {
+            headers: { Accept: 'application/json' }
+        });
+        const json = await response.json();
+
+        if (!Array.isArray(json)) {
+            message = 'API lookup error';
+        } else if (!json.length) {
+            message = 'No trips exist in our database!';
+        } else {
+            trips = json;
+        }
+    } catch (err) {
+        console.error('Travel page could not reach the API:', err.message);
+        message = 'Trips are unavailable right now. Please try again later.';
     }
-}
 
-
-// var fs = require('fs');
-// var trips = JSON.parse(fs.readFileSync('./data/trips.json','utf8'));
-
-/* GET travel view */
-// const travel = (req, res) => {
-//    res.render('travel', { title: 'Travlr Getaways', trips});
-// };
-
-const travel = async function(req, res, next) {
-    // console.log('TRAVEL CONTROLLER BEGIN');
-    await fetch(tripsEndpoint, options)
-        .then(res => res.json())
-        .then(json => {
-            // console.log(json);
-            let message = null;
-            if(!(json instanceof Array)) {
-                message = 'API lookup error';
-                json = [];
-            } else {
-                if(!json.length){
-                    message = 'no trips exist in our database!';
-                }
-            }
-            res.render('travel', {title: 'Travlr Getaways', trips: json, message});
-        })
-        .catch(err => res.status(500).send(e.message));
-    // console.log('TRAVEL CONTROLLER AFTER RENDER');
-
+    res.render('travel', { title: 'Travlr Getaways', trips, message });
 };
 
 module.exports = {

@@ -1,3 +1,5 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditTripComponent } from './edit-trip.component';
@@ -8,7 +10,8 @@ describe('EditTripComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EditTripComponent]
+      imports: [EditTripComponent],
+      providers: [provideRouter([]), provideHttpClient()]
     })
     .compileComponents();
 
